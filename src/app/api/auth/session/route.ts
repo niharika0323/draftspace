@@ -44,22 +44,22 @@ export async function POST(request: Request) {
       throw new AppError("Demo account not found.", 404, "USER_NOT_FOUND");
     }
 
-    // Clean up any previous session token on switch
+    // Run old-session cleanup, new-session creation, and audit logging in parallel
     const cookieStore = await cookies();
     const existingToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (existingToken) {
-      await deleteSessionToken(existingToken);
-    }
 
-    const { token, expiresAt } = await createSessionForUser(user.id);
+    const [{ token, expiresAt }] = await Promise.all([
+      createSessionForUser(user.id),
+      existingToken ? deleteSessionToken(existingToken) : Promise.resolve(),
+      logAuditEvent({
+        userId: user.id,
+        userEmail: user.email,
+        action: "AUTH_LOGIN",
+        details: { mode: "demo-session" },
+      }),
+    ]);
+
     await setSessionCookie(token, expiresAt);
-
-    await logAuditEvent({
-      userId: user.id,
-      userEmail: user.email,
-      action: "AUTH_LOGIN",
-      details: { mode: "demo-session" },
-    });
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowRight, FileText, ShieldCheck } from "lucide-react";
 import type { User } from "@/lib/types";
 
@@ -10,7 +9,6 @@ interface LoginClientProps {
 }
 
 export function LoginClient({ users }: LoginClientProps) {
-  const router = useRouter();
   const [signingInEmail, setSigningInEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,13 +24,13 @@ export function LoginClient({ users }: LoginClientProps) {
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? "Unable to sign in.");
+        setSigningInEmail(null);
         return;
       }
-      router.push("/");
-      router.refresh();
+      // Single clean navigation to dashboard (avoids double render from push + refresh)
+      window.location.assign("/");
     } catch {
       setError("Network error while starting session. Please try again.");
-    } finally {
       setSigningInEmail(null);
     }
   }

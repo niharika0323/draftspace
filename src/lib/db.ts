@@ -21,89 +21,69 @@ export function getDbClient(): Client {
 }
 
 export async function initializeSchema(client: Client): Promise<void> {
-  await client.execute("PRAGMA foreign_keys = ON;");
-
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE,
-      title TEXT NOT NULL DEFAULT '',
-      avatar_initials TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL
-    );
-  `);
-
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS documents (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      content_json TEXT NOT NULL,
-      content_text TEXT NOT NULL DEFAULT '',
-      owner_id TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
-    );
-  `);
-
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS document_shares (
-      id TEXT PRIMARY KEY,
-      document_id TEXT NOT NULL,
-      user_id TEXT NOT NULL,
-      permission TEXT NOT NULL CHECK (permission IN ('viewer', 'editor')),
-      created_at TEXT NOT NULL,
-      UNIQUE (document_id, user_id),
-      FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE,
-      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    );
-  `);
-
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS sessions (
-      token TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      expires_at TEXT NOT NULL,
-      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    );
-  `);
-
-  await client.execute(`
-    CREATE INDEX IF NOT EXISTS idx_documents_owner_id ON documents(owner_id);
-  `);
-
-  await client.execute(`
-    CREATE INDEX IF NOT EXISTS idx_document_shares_user_id ON document_shares(user_id);
-  `);
-
-  await client.execute(`
-    CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
-  `);
-
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS audit_logs (
-      id TEXT PRIMARY KEY,
-      user_id TEXT,
-      user_email TEXT,
-      document_id TEXT,
-      action TEXT NOT NULL,
-      details TEXT NOT NULL DEFAULT '{}',
-      created_at TEXT NOT NULL
-    );
-  `);
-
-  await client.execute(`
-    CREATE INDEX IF NOT EXISTS idx_audit_logs_document_id ON audit_logs(document_id, created_at DESC);
-  `);
+  // Batch all DDL statements into a single round-trip (dramatically faster on Turso cold starts)
+  await client.batch(
+    [
+      "PRAGMA foreign_keys = ON;",
+      `CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL DEFAULT '',
+        avatar_initials TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE IF NOT EXISTS documents (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        content_json TEXT NOT NULL,
+        content_text TEXT NOT NULL DEFAULT '',
+        owner_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+      );`,
+      `CREATE TABLE IF NOT EXISTS document_shares (
+        id TEXT PRIMARY KEY,
+        document_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        permission TEXT NOT NULL CHECK (permission IN ('viewer', 'editor')),
+        created_at TEXT NOT NULL,
+        UNIQUE (document_id, user_id),
+        FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      );`,
+      `CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      );`,
+      `CREATE TABLE IF NOT EXISTS audit_logs (
+        id TEXT PRIMARY KEY,
+        user_id TEXT,
+        user_email TEXT,
+        document_id TEXT,
+        action TEXT NOT NULL,
+        details TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );`,
+      `CREATE INDEX IF NOT EXISTS idx_documents_owner_id ON documents(owner_id);`,
+      `CREATE INDEX IF NOT EXISTS idx_document_shares_user_id ON document_shares(user_id);`,
+      `CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);`,
+      `CREATE INDEX IF NOT EXISTS idx_audit_logs_document_id ON audit_logs(document_id, created_at DESC);`,
+    ],
+    "write"
+  );
 }
 
 export async function seedDatabase(client: Client): Promise<void> {
   const now = new Date().toISOString();
+  const statements: Array<{ sql: string; args: (string | number)[] }> = [];
 
   for (const user of SEED_USERS) {
-    await client.execute({
+    statements.push({
       sql: `
         INSERT OR IGNORE INTO users (id, name, email, title, avatar_initials, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
@@ -116,32 +96,28 @@ export async function seedDatabase(client: Client): Promise<void> {
     const encryptedJson = encryptText(JSON.stringify(doc.contentJson));
     const encryptedText = encryptText(extractPlainText(doc.contentJson));
 
-    const existing = await client.execute({
-      sql: `SELECT id FROM documents WHERE id = ?`,
-      args: [doc.id],
+    statements.push({
+      sql: `
+        INSERT OR IGNORE INTO documents (id, title, content_json, content_text, owner_id, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `,
+      args: [doc.id, doc.title, encryptedJson, encryptedText, doc.ownerId, now, now],
     });
 
-    if (existing.rows.length === 0) {
-      await client.execute({
+    for (const share of doc.shares) {
+      const shareId = `share-${doc.id}-${share.userId}`;
+      statements.push({
         sql: `
-          INSERT INTO documents (id, title, content_json, content_text, owner_id, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+          INSERT OR IGNORE INTO document_shares (id, document_id, user_id, permission, created_at)
+          VALUES (?, ?, ?, ?, ?)
         `,
-        args: [doc.id, doc.title, encryptedJson, encryptedText, doc.ownerId, now, now],
+        args: [shareId, doc.id, share.userId, share.permission, now],
       });
-
-      for (const share of doc.shares) {
-        const shareId = `share-${doc.id}-${share.userId}`;
-        await client.execute({
-          sql: `
-            INSERT OR IGNORE INTO document_shares (id, document_id, user_id, permission, created_at)
-            VALUES (?, ?, ?, ?, ?)
-          `,
-          args: [shareId, doc.id, share.userId, share.permission, now],
-        });
-      }
     }
   }
+
+  // Execute all idempotent seed statements in one round-trip
+  await client.batch(statements, "write");
 }
 
 export async function ensureDbReady(): Promise<Client> {
