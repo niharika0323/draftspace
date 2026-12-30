@@ -313,8 +313,9 @@ export async function updateDocumentForUser(
     nextContentJson = input.contentJson;
   }
 
+  const plainText = extractPlainText(nextContentJson);
   const encryptedJson = encryptText(JSON.stringify(nextContentJson));
-  const encryptedText = encryptText(extractPlainText(nextContentJson));
+  const encryptedText = encryptText(plainText);
   const now = new Date().toISOString();
 
   const db = await ensureDbReady();
@@ -337,7 +338,15 @@ export async function updateDocumentForUser(
     },
   });
 
-  return getDocumentForUser(documentId, userId);
+  // Return updated document directly to avoid a redundant round-trip to Turso
+  return {
+    ...existing,
+    title: nextTitle,
+    excerpt: buildExcerpt(plainText),
+    contentJson: nextContentJson,
+    updatedAt: now,
+    encryptedAtRest: true,
+  };
 }
 
 export async function deleteDocumentForUser(
@@ -420,14 +429,17 @@ export async function shareDocumentForOwner(
     args: [shareId, documentId, targetUser.id, input.permission, now],
   });
 
-  await logAuditEvent({
-    userId: actingUserId,
-    documentId,
-    action: "DOC_SHARED",
-    details: { targetEmail: targetUser.email, permission: input.permission },
-  });
+  const [, shares] = await Promise.all([
+    logAuditEvent({
+      userId: actingUserId,
+      documentId,
+      action: "DOC_SHARED",
+      details: { targetEmail: targetUser.email, permission: input.permission },
+    }),
+    listDocumentShares(documentId),
+  ]);
 
-  return listDocumentShares(documentId);
+  return shares;
 }
 
 export async function revokeDocumentShareForOwner(
@@ -456,14 +468,18 @@ export async function revokeDocumentShareForOwner(
     args: [documentId, targetUserId],
   });
 
-  await logAuditEvent({
-    userId: actingUserId,
-    documentId,
-    action: "DOC_SHARE_REVOKED",
-    details: { targetUserId },
-  });
+  // Run audit log write and share list fetch in parallel to cut Turso latency
+  const [, shares] = await Promise.all([
+    logAuditEvent({
+      userId: actingUserId,
+      documentId,
+      action: "DOC_SHARE_REVOKED",
+      details: { targetUserId },
+    }),
+    listDocumentShares(documentId),
+  ]);
 
-  return listDocumentShares(documentId);
+  return shares;
 }
 
 export async function getDocumentAuditLogsForOwner(

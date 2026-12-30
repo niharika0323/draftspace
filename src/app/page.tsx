@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSessionUser, listDemoUsers } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { listAccessibleDocuments } from "@/lib/documents";
 import { DashboardClient } from "@/components/DashboardClient";
 
@@ -11,15 +11,12 @@ export default async function HomePage() {
     redirect("/login");
   }
 
-  const [users, documents] = await Promise.all([
-    listDemoUsers(),
-    listAccessibleDocuments(user.id, "all"),
-  ]);
+  const documents = await listAccessibleDocuments(user.id, "all");
 
   return (
     <DashboardClient
       initialUser={user}
-      users={users}
+      users={[]}
       initialDocuments={documents}
     />
   );

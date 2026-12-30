@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -48,6 +48,7 @@ export function DashboardClient({
   const [showImport, setShowImport] = useState(false);
   const [shareTarget, setShareTarget] = useState<DocumentDetail | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const isInitialMountRef = useRef(true);
 
   const fetchDocuments = useCallback(
     async (nextFilter: DocumentFilter, nextQuery: string) => {
@@ -81,6 +82,11 @@ export function DashboardClient({
   );
 
   useEffect(() => {
+    // Skip redundant fetch on initial mount — server page already passed initialDocuments
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       fetchDocuments(filter, searchQuery);
     }, 150);

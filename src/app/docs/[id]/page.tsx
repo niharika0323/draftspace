@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
-import { getSessionUser, listDemoUsers } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { getDocumentForUser } from "@/lib/documents";
 import { isAppError } from "@/lib/errors";
 import { DocumentEditorClient } from "@/components/DocumentEditorClient";
@@ -19,7 +19,6 @@ export default async function DocumentPage({
   }
 
   const { id } = await params;
-  const users = await listDemoUsers();
 
   try {
     const document = await getDocumentForUser(id, user.id);
@@ -27,7 +26,7 @@ export default async function DocumentPage({
       <DocumentEditorClient
         initialDocument={document}
         currentUser={user}
-        users={users}
+        users={[]}
       />
     );
   } catch (error) {
