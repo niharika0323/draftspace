@@ -35,10 +35,12 @@ export function AccountSwitcher({ currentUser }: AccountSwitcherProps) {
     setOpen(false);
     try {
       await fetch("/api/auth/session", { method: "DELETE" });
-      router.push("/login");
-      router.refresh();
+    } catch {
+      // Proceed to login even if the dev server restarted or the network dropped
     } finally {
       setSigningOut(false);
+      router.push("/login");
+      router.refresh();
     }
   }
 
