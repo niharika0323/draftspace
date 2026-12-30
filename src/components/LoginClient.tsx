@@ -39,32 +39,32 @@ export function LoginClient({ users }: LoginClientProps) {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-700 text-white">
-            <FileText className="h-5 w-5" />
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-white">
+            <FileText className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
               DraftSpace
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               Collaborative Document Workspace
             </p>
           </div>
         </div>
 
-        <div className="mt-6">
-          <h2 className="text-sm font-semibold text-slate-900">
+        <div className="mt-8">
+          <h2 className="text-base font-semibold text-slate-900">
             Select a demo account
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
             Choose one of the seeded workspace accounts to explore document
             creation, rich-text editing, file import, and role-based sharing.
           </p>
         </div>
 
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-5 space-y-3">
           {users.map((user) => {
             const busy = signingInEmail === user.email;
             return (
@@ -73,13 +73,13 @@ export function LoginClient({ users }: LoginClientProps) {
                 type="button"
                 disabled={signingInEmail !== null}
                 onClick={() => handleSelectUser(user.email)}
-                className="group flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3.5 text-left transition-colors hover:border-teal-600 hover:bg-teal-50/40 focus:outline-none focus:ring-2 focus:ring-teal-600/30 disabled:opacity-60"
+                className="group flex w-full items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-colors hover:border-teal-600 hover:bg-teal-50/40 focus:outline-none focus:ring-2 focus:ring-teal-600/30 disabled:opacity-60"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
                   {user.avatarInitials}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-900">
+                  <span className="block truncate text-[15px] font-semibold text-slate-900">
                     {user.name}
                   </span>
                   <span className="block truncate text-xs text-slate-500">
@@ -103,8 +103,8 @@ export function LoginClient({ users }: LoginClientProps) {
           </div>
         )}
 
-        <div className="mt-6 flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
-          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
+        <div className="mt-7 flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
           <p>
             <strong>Assessment Demo Notice:</strong> Sessions are validated
             server-side using an HttpOnly cookie stored in LibSQL, so the server
