@@ -14,11 +14,11 @@ DraftSpace is a lightweight collaborative document workspace built with Next.js 
   - Tiptap editor supporting headings (`H1`, `H2`, `H3`), bold, italic, underline, bullet lists, numbered lists, and undo/redo.
   - Content persisted as structured Tiptap JSON so formatting survives reloads.
   - Debounced auto-save with clear `Saving…`, `Saved`, and `Save failed — Retry` indicators. Local edits are preserved if a save fails.
-- **File Import (`.txt` and `.md`)**
-  - Import plain text (`.txt`) or Markdown (`.md`) files up to **1 MB** into new editable documents.
+- **File Import (`.txt`, `.md`, and `.docx`)**
+  - Import plain text (`.txt`), Markdown (`.md`), or Word (`.docx`) files up to **1 MB** into new editable documents.
   - File name (without extension) becomes the initial document title.
-  - Client- and server-side validation for extension, size, emptiness, and binary content.
-  - DOCX and PDF import are intentionally excluded from this MVP.
+  - Client- and server-side validation for extension, size (`413 Payload Too Large` before buffering), emptiness, binary/ZIP magic-byte checks, and upload progress/cancel.
+  - PDF import is intentionally excluded from this MVP.
 - **Sharing & Server-Side Access Control**
   - Two seeded demo accounts for reviewer convenience.
   - Share documents by email with **Editor** or **Viewer** permissions.

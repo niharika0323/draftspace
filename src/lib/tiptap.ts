@@ -1,7 +1,7 @@
 import type { TiptapDoc, TiptapMark, TiptapNode } from "@/lib/types";
 
 export const MAX_IMPORT_BYTES = 1 * 1024 * 1024; // 1 MB
-export const ALLOWED_IMPORT_EXTENSIONS = [".txt", ".md"] as const;
+export const ALLOWED_IMPORT_EXTENSIONS = [".txt", ".md", ".docx"] as const;
 
 export function createEmptyDoc(): TiptapDoc {
   return {
@@ -297,7 +297,7 @@ export function tiptapDocToMarkdown(doc: TiptapDoc): string {
 }
 
 export function validateImportFileMeta(filename: string, sizeBytes: number): {
-  extension: ".txt" | ".md";
+  extension: ".txt" | ".md" | ".docx";
   title: string;
 } {
   const trimmed = filename.trim();
@@ -308,7 +308,9 @@ export function validateImportFileMeta(filename: string, sizeBytes: number): {
   const lower = trimmed.toLowerCase();
   const extension = ALLOWED_IMPORT_EXTENSIONS.find((ext) => lower.endsWith(ext));
   if (!extension) {
-    throw new Error("Unsupported file type. Only .txt and .md files are allowed.");
+    throw new Error(
+      "Unsupported file type. Only .txt, .md, and .docx files are allowed."
+    );
   }
 
   if (sizeBytes <= 0) {
@@ -323,4 +325,124 @@ export function validateImportFileMeta(filename: string, sizeBytes: number): {
   const title = (rawTitle || "Imported Document").slice(0, 160);
 
   return { extension, title };
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function parseSimpleInlineHtml(fragment: string): TiptapNode[] {
+  const nodes: TiptapNode[] = [];
+  const activeMarks: TiptapMark[] = [];
+  const tokenRegex = /<\/?(strong|b|em|i|u|br)\b[^>]*>|([^<]+)|<[^>]+>/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRegex.exec(fragment)) !== null) {
+    const raw = match[0];
+    const tag = match[1]?.toLowerCase();
+    const textChunk = match[2];
+
+    if (tag === "br") {
+      nodes.push({ type: "hardBreak" });
+      continue;
+    }
+
+    if (tag) {
+      const markType =
+        tag === "strong" || tag === "b"
+          ? "bold"
+          : tag === "em" || tag === "i"
+          ? "italic"
+          : "underline";
+
+      if (raw.startsWith("</")) {
+        const idx = activeMarks.map((m) => m.type).lastIndexOf(markType);
+        if (idx !== -1) activeMarks.splice(idx, 1);
+      } else {
+        activeMarks.push({ type: markType });
+      }
+      continue;
+    }
+
+    if (textChunk) {
+      const decoded = decodeHtmlEntities(textChunk);
+      if (decoded.length > 0) {
+        const node: TiptapNode = { type: "text", text: decoded };
+        if (activeMarks.length > 0) {
+          node.marks = activeMarks.map((m) => ({ type: m.type }));
+        }
+        nodes.push(node);
+      }
+    }
+  }
+
+  return nodes;
+}
+
+export function htmlToTiptapDoc(html: string): TiptapDoc {
+  const contentNodes: TiptapNode[] = [];
+  const blockRegex =
+    /<(h1|h2|h3|h4|h5|h6|p|ul|ol|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = blockRegex.exec(html)) !== null) {
+    const tag = match[1].toLowerCase();
+    const inner = match[2];
+
+    if (tag.startsWith("h")) {
+      const rawLevel = Number(tag.slice(1));
+      const level = Math.min(Math.max(rawLevel, 1), 3);
+      const inline = parseSimpleInlineHtml(inner);
+      if (inline.length > 0) {
+        contentNodes.push({
+          type: "heading",
+          attrs: { level },
+          content: inline,
+        });
+      }
+    } else if (tag === "p") {
+      const inline = parseSimpleInlineHtml(inner);
+      if (inline.length > 0) {
+        contentNodes.push({ type: "paragraph", content: inline });
+      }
+    } else if (tag === "ul" || tag === "ol") {
+      const items: TiptapNode[] = [];
+      const liRegex = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+      let liMatch: RegExpExecArray | null;
+      while ((liMatch = liRegex.exec(inner)) !== null) {
+        const inline = parseSimpleInlineHtml(liMatch[1]);
+        items.push({
+          type: "listItem",
+          content: [{ type: "paragraph", content: inline }],
+        });
+      }
+      if (items.length > 0) {
+        contentNodes.push({
+          type: tag === "ul" ? "bulletList" : "orderedList",
+          content: items,
+        });
+      }
+    } else if (tag === "blockquote") {
+      const inline = parseSimpleInlineHtml(inner);
+      if (inline.length > 0) {
+        contentNodes.push({
+          type: "blockquote",
+          content: [{ type: "paragraph", content: inline }],
+        });
+      }
+    }
+  }
+
+  if (contentNodes.length === 0) {
+    const fallbackText = decodeHtmlEntities(html.replace(/<[^>]+>/g, " ")).trim();
+    return fallbackText ? textToTiptapDoc(fallbackText) : createEmptyDoc();
+  }
+
+  return { type: "doc", content: contentNodes };
 }

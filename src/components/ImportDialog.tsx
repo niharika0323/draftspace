@@ -5,7 +5,7 @@ import { FileText, Upload, X } from "lucide-react";
 import type { DocumentDetail } from "@/lib/types";
 
 const MAX_BYTES = 1 * 1024 * 1024; // 1 MB
-const ALLOWED_EXT = [".txt", ".md"];
+const ALLOWED_EXT = [".txt", ".md", ".docx"];
 
 function formatFileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) {
@@ -38,7 +38,7 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
   function validateClientFile(file: File): string | null {
     const lower = file.name.toLowerCase();
     if (!ALLOWED_EXT.some((ext) => lower.endsWith(ext))) {
-      return "Unsupported file type. Only .txt and .md files are supported in this MVP.";
+      return "Unsupported file type. Only .txt, .md, and .docx files are supported.";
     }
     if (file.size === 0) {
       return "The selected file is empty.";
@@ -78,7 +78,7 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedFile) {
-      setError("Please select a .txt or .md file to import.");
+      setError("Please select a .txt, .md, or .docx file to import.");
       return;
     }
 
@@ -192,7 +192,7 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
               ref={inputRef}
               type="file"
               disabled={uploading}
-              accept=".txt,.md,text/plain,text/markdown"
+              accept=".txt,.md,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               className="sr-only"
               onChange={(e) => handleFileSelected(e.target.files?.[0] ?? null)}
             />
@@ -201,8 +201,8 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
               Click to choose a file or drag and drop
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Supported: <strong>.txt</strong> and <strong>.md</strong> (max{" "}
-              <strong>1 MB</strong>)
+              Supported: <strong>.txt</strong>, <strong>.md</strong>, and{" "}
+              <strong>.docx</strong> (max <strong>1 MB</strong>)
             </p>
           </div>
 
@@ -246,8 +246,9 @@ export function ImportDialog({ onClose, onImported }: ImportDialogProps) {
 
           <p className="text-[11px] leading-relaxed text-slate-500">
             Oversized files are rejected before reading into browser or server
-            memory to prevent UI freezing. DOCX and PDF import are excluded from
-            this MVP.
+            memory to prevent UI freezing. Word (.docx) headings, lists, and
+            inline formatting are converted into rich text automatically. PDF
+            import is excluded from this MVP.
           </p>
 
           <div className="flex justify-end gap-2 pt-1">
