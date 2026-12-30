@@ -4,7 +4,7 @@ DraftSpace is a lightweight collaborative document workspace built with Next.js 
 
 ## Live Deployment & Walkthrough
 
-- **Live URL:** `https://your-draftspace-deployment.vercel.app` (placeholder — update after deploying)
+- **Live URL:** https://draftspace-omega.vercel.app/login
 - **Walkthrough Video:** See [`WALKTHROUGH_URL.txt`](./WALKTHROUGH_URL.txt)
 
 ## Key Features

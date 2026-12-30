@@ -22,7 +22,7 @@
 | My Documents / Shared with Me / All Documents + Search | Implemented | Filtered server-side |
 | Export to `.md` / `.txt` | Implemented | Optional bonus feature |
 | Automated tests (Vitest) | Implemented | Authorization, persistence, sessions, import |
-| Live deployment URL | Pending | Update placeholder after Vercel + Turso deploy |
+| Live deployment URL | Deployed | https://draftspace-omega.vercel.app/login |
 | Walkthrough video URL | Pending | Update `WALKTHROUGH_URL.txt` after recording |
 
 ## Demo Accounts
@@ -40,5 +40,5 @@
 
 ## Verified Links
 
-- **Live Deployment:** `TODO: Add Vercel URL`
+- **Live Deployment:** https://draftspace-omega.vercel.app/login
 - **Walkthrough Video:** `TODO: Add Loom/YouTube URL`
