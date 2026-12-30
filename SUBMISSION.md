@@ -23,7 +23,7 @@
 | Export to `.md` / `.txt` | Implemented | Optional bonus feature |
 | Automated tests (Vitest) | Implemented | Authorization, persistence, sessions, import |
 | Live deployment URL | Deployed | https://draftspace-omega.vercel.app/login |
-| Walkthrough video URL | Pending | Update `WALKTHROUGH_URL.txt` after recording |
+| Walkthrough video URL | Completed | https://drive.google.com/file/d/1VBthXAbi2MIvC6gD44Ba4-8ZNZ528gyT/view?usp=drive_link |
 
 ## Demo Accounts
 
@@ -41,4 +41,7 @@
 ## Verified Links
 
 - **Live Deployment:** https://draftspace-omega.vercel.app/login
-- **Walkthrough Video:** `TODO: Add Loom/YouTube URL`
+- **GitHub Repository:** https://github.com/niharika0323/draftspace
+- **Google Drive Folder:** https://drive.google.com/drive/folders/1EERSUaz03Wx_1rG8jp3WKHmbFO0BdBYV
+- **Screenshots Folder:** https://drive.google.com/drive/folders/1e_XVz7SfbsnFbNIqLP58tG6AW-f29zCM?usp=drive_link
+- **Walkthrough Video:** https://drive.google.com/file/d/1VBthXAbi2MIvC6gD44Ba4-8ZNZ528gyT/view?usp=drive_link
