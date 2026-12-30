@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronDown, LogOut, ShieldCheck } from "lucide-react";
 import type { User } from "@/lib/types";
 
@@ -12,7 +11,6 @@ interface AccountSwitcherProps {
 }
 
 export function AccountSwitcher({ currentUser }: AccountSwitcherProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,9 +36,7 @@ export function AccountSwitcher({ currentUser }: AccountSwitcherProps) {
     } catch {
       // Proceed to login even if the dev server restarted or the network dropped
     } finally {
-      setSigningOut(false);
-      router.push("/login");
-      router.refresh();
+      window.location.assign("/login");
     }
   }
 

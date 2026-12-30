@@ -70,20 +70,22 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   try {
-    const user = await getSessionUser();
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (token) {
-      await deleteSessionToken(token);
-    }
-    await clearSessionCookie();
-    if (user) {
-      await logAuditEvent({
-        userId: user.id,
-        userEmail: user.email,
-        action: "AUTH_LOGOUT",
-      });
-    }
+    const user = token ? await getSessionUser() : null;
+
+    await Promise.all([
+      token ? deleteSessionToken(token) : Promise.resolve(),
+      clearSessionCookie(),
+      user
+        ? logAuditEvent({
+            userId: user.id,
+            userEmail: user.email,
+            action: "AUTH_LOGOUT",
+          })
+        : Promise.resolve(),
+    ]);
+
     return NextResponse.json({ ok: true });
   } catch (error) {
     const { status, body } = toErrorResponse(error);
