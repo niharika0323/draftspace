@@ -356,7 +356,7 @@ export function DashboardClient({
               <div className="divide-y divide-slate-100 md:hidden">
                 {documents.map((doc) => (
                   <div key={doc.id} className="space-y-2.5 p-4">
-                    <Link href={`/docs/${doc.id}`} className="block">
+                    <Link href={`/docs/${doc.id}`} prefetch={false} className="block">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
                           <FileText className="h-4 w-4 shrink-0 text-teal-700" />
@@ -409,6 +409,7 @@ export function DashboardClient({
                         )}
                         <Link
                           href={`/docs/${doc.id}`}
+                          prefetch={false}
                           className="ml-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
                         >
                           {doc.role === "viewer" ? "View" : "Open"}
@@ -440,6 +441,7 @@ export function DashboardClient({
                         <td className="max-w-md px-5 py-3.5">
                           <Link
                             href={`/docs/${doc.id}`}
+                            prefetch={false}
                             className="group block focus:outline-none"
                           >
                             <div className="flex items-center gap-2">
@@ -511,6 +513,7 @@ export function DashboardClient({
                             )}
                             <Link
                               href={`/docs/${doc.id}`}
+                              prefetch={false}
                               className="ml-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-teal-300 hover:text-teal-800"
                             >
                               {doc.role === "viewer" ? "View" : "Open"}
